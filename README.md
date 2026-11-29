@@ -1,5 +1,7 @@
 # Touchbar Claude
 
+**English** | [العربية](README.ar.md)
+
 A little Claude guy on your MacBook Touch Bar that shows what Claude Code is doing!
 
 ## Requirements
