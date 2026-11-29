@@ -40,6 +40,7 @@ struct Scene {
     var stretch: Double?   // seconds into a stretch; nil otherwise
     var still = false      // stays put at home: a timer is running, so no strolling
     var yawn: Double?      // seconds into a morning yawn; nil otherwise
+    var listening = false  // Claude's mic is on: stands at home, one hand to its ear
 }
 
 // MARK: - Geometry & palette
@@ -282,6 +283,21 @@ private func napPose(_ t: Double) -> Pose {
     return p
 }
 
+/// Listening: leans toward the sound, one hand raised to its ear, nodding along.
+private func listenPose(_ t: Double) -> Pose {
+    var p = Pose()
+    breathe(&p, t)
+    blink(&p, t)
+    let k = CGFloat(power2Out(seg(t, 0, 0.35)))       // eases into the pose
+    p.bodyRot = 5 * k
+    p.bodyDX = 3 * k
+    p.eyeDX = 4 * k
+    p.bodyDY = CGFloat(1.5 * max(0, sin(t * 2 * .pi / 1.4))) * k
+    p.rArm.rot = -70 * k
+    p.rArm.dy -= 14 * k
+    return p
+}
+
 /// Being petted: ^ ^ eyes, arms in the air and little jumps for joy.
 private func happyPose(_ t: Double) -> Pose {
     var p = Pose()
@@ -517,6 +533,12 @@ enum Renderer {
             }
             if compact { p.gx = 0 }
             idleX = p.gx
+            if sc.listening {
+                idleX = 0
+                drawMascot(c, listenPose(t))
+                drawSoundWaves(c, t)
+                return
+            }
             if let nt = sc.nap {
                 let x = p.gx
                 p = napPose(nt)
@@ -920,6 +942,24 @@ enum Renderer {
                 c.setFillColor(knot ? C.ribbonKnot : C.ribbon)
                 c.fill(CGRect(x: 84 + CGFloat(col) * px, y: -9 + CGFloat(r) * px, width: px + 0.2, height: px + 0.2))
             }
+        }
+    }
+
+    // MARK: Listening
+
+    /// Pixel sound waves travelling in from the right toward the raised hand.
+    private static func drawSoundWaves(_ c: CGContext, _ t: Double) {
+        let px: CGFloat = 6
+        for i in 0..<3 {
+            let k = fmod(t / 1.2 + Double(i) / 3, 1)
+            let x = 168 - CGFloat(42 * k)
+            let arm = CGFloat(3 - 2 * k)                 // waves shrink as they arrive
+            let alpha = CGFloat(min(1, 4 * k) * min(1, 3 * (1 - k)))
+            c.setFillColor(C.paper.copy(alpha: alpha) ?? C.paper)
+            let mid: CGFloat = 24
+            c.fill(CGRect(x: x, y: mid - arm * px, width: px, height: 2 * arm * px))
+            c.fill(CGRect(x: x + px, y: mid - (arm + 1) * px, width: px, height: px))
+            c.fill(CGRect(x: x + px, y: mid + arm * px, width: px, height: px))
         }
     }
 

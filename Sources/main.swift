@@ -56,7 +56,7 @@ final class StatusModel {
     /// False when a tap would start a new session instead of jumping to one.
     private var canJump = false
     /// With no session the mascot roams without text; a tap shows the text for a few seconds.
-    var roaming: Bool { mood == .idle && !canJump && clock >= promptUntil }
+    var roaming: Bool { mood == .idle && !canJump && listenStart == nil && clock >= promptUntil }
     /// While the mascot is being petted the idle animation is paused, so it stays under your finger.
     private var petStart: Double?
     private var petEnd = 0.0
@@ -87,9 +87,14 @@ final class StatusModel {
     static let offerFor: Double = 20          // seconds before an ignored prompt goes away
     static let stretchCycle: Double = 30      // while a timer runs, the mascot stretches this often
     var onAlert: (() -> Void)?                // asks the app to show the bar
+    var onListen: (() -> Void)?               // like a status change: shows the bar if the settings say so
     var offeringStretch: Bool { stretchOffer != nil }
     var stretchRunning: Bool { stretchEnds != nil }
     var onMoodChange: ((Mood) -> Void)?
+    /// While Claude is using the microphone: when it started, and when the mic was last seen on.
+    private var listenStart: Double?
+    private var lastHeard = 0.0
+    static let listenHold: Double = 1.0       // rides out short gaps, so the bar doesn't flicker
 
     func tick() {
         defer {
@@ -117,7 +122,40 @@ final class StatusModel {
             lastWarningCheck = now
             warning = currentWarning()
         }
-        if preview == nil { updateNap(now) }
+        if preview == nil {
+            updateListening(now)
+            updateNap(now)
+        }
+    }
+
+    private func updateListening(_ now: Double) {
+        let pids = Set(sessions.compactMap { Self.claudePid(of: $0.id) })
+        if MicWatcher.claudeIsListening(sessionPids: pids) {
+            lastHeard = now
+            if listenStart == nil { startListening(now) }
+        } else if listenStart != nil, now - lastHeard >= Self.listenHold {
+            listenStart = nil
+            NSLog("Touchbar Claude: stopped listening")
+        }
+        if listenStart != nil { wake() }          // no dozing off mid-sentence
+    }
+
+    private func startListening(_ now: Double) {
+        endPet()
+        wake()
+        moment = nil
+        if stretchOffer != nil {                  // ask again at the next quiet moment
+            stretchOffer = nil
+            workedFor = Self.stretchEvery
+        }
+        listenStart = now
+        NSLog("Touchbar Claude: listening")
+        onListen?()
+    }
+
+    func previewListening() {
+        startPreview(.idle)
+        startListening(CACurrentMediaTime())
     }
 
     private func updateMoments(_ now: Double) {
@@ -143,7 +181,7 @@ final class StatusModel {
             }
             return
         }
-        guard mood == .idle, preview == nil, petStart == nil, napStart == nil else { return }
+        guard mood == .idle, preview == nil, petStart == nil, napStart == nil, listenStart == nil else { return }
         if workedFor >= Self.stretchEvery {
             workedFor = 0
             stretchOffer = now
@@ -218,6 +256,7 @@ final class StatusModel {
     }
 
     func startPreview(_ m: Mood, warning: Warning? = nil) {
+        listenStart = nil
         preview = (m, warning, CACurrentMediaTime() + (m == .done ? 20 : 12))
         mood = m == .idle ? .working : .idle   // force a change so the animation restarts
         lastPoll = 0
@@ -235,7 +274,7 @@ final class StatusModel {
 
     /// Called while a finger strokes the mascot. It stays happy for a moment after the last stroke.
     func pet() {
-        guard mood == .idle else { return }          // not while it's busy
+        guard mood == .idle, listenStart == nil else { return }   // not while it's busy
         wake()
         let now = CACurrentMediaTime()
         if petStart == nil { petStart = now }
@@ -427,7 +466,7 @@ final class StatusModel {
         return nil
     }
 
-    private static func parentPid(_ pid: pid_t) -> pid_t {
+    static func parentPid(_ pid: pid_t) -> pid_t {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
@@ -439,6 +478,11 @@ final class StatusModel {
 
     func scene() -> Scene {
         var s = moodScene()
+        // Listening beats everything except a permission question, which must stay visible.
+        if let start = listenStart, s.mood != .waiting {
+            let t = CACurrentMediaTime() - start
+            return Scene(mood: .idle, t: t, title: "Listening", subtitle: "Claude's mic is on", listening: true)
+        }
         // Stays put (no strolling) while a prompt, a timer or the end-of-timer stretch is on screen.
         if s.mood == .idle && (stretchEnds != nil || stretchOffer != nil || moment?.kind == .stretch) { s.still = true }
         if let start = napStart {
@@ -793,6 +837,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             if self.keepShowing || (self.autoShow && m != .idle) { self.showBar() }
         }
         model.onAlert = { [weak self] in self?.showBar() }
+        model.onListen = { [weak self] in
+            guard let self, !self.steppedAside, self.keepShowing || self.autoShow else { return }
+            self.showBar()
+        }
         model.tick()
         showBar()
 
@@ -858,6 +906,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
             it.target = self
             it.representedObject = w
         }
+        previewMenu.addItem(withTitle: "Listening", action: #selector(previewListening), keyEquivalent: "").target = self
         previewMenu.addItem(withTitle: "Napping", action: #selector(previewNap), keyEquivalent: "").target = self
         for (title, kind) in [("Stretch break", StatusModel.Moment.stretch), ("Morning yawn", .yawn)] {
             let it = previewMenu.addItem(withTitle: title, action: #selector(previewMoment(_:)), keyEquivalent: "")
@@ -900,6 +949,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSTouchBarDelegate, NS
         case "yawn": model.previewMoment(.yawn)
         default: model.previewMoment(.stretch)
         }
+    }
+
+    @objc private func previewListening() {
+        showBar()
+        model.previewListening()
     }
 
     @objc private func previewNap() {

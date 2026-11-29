@@ -25,6 +25,9 @@ A little Claude guy on your MacBook Touch Bar that shows what Claude Code is doi
   - To cancel a running timer, use the menu bar icon → **Cancel stretch timer**.
 - **Morning yawn:** the first time the bar is idle each morning (6 to 11), it yawns.
 
+#### Listening
+While Claude is using the microphone (dictation or voice mode), the mascot puts a hand to its ear and the bar says **Listening**. It only checks whether the mic is in use by Claude: it never records, so macOS asks for no permission. Needs macOS 14 or later.
+
 #### Napping
 After 2 minutes with nothing happening, the mascot dozes off where it stands. It wakes when Claude gets busy, a session starts or ends, or you tap, hold or pet it.
 
@@ -51,7 +54,7 @@ Click the Touchbar Claude icon in the menu bar for:
 - **Keep on Touch Bar:** brings the bar back on every status change.
 - **Pop up when status changes:** brings the bar back when Claude needs you or finishes.
 - **Cancel stretch timer:** shown only while a timer runs.
-- **Preview animation:** plays any state without a session, for example Building, Needs you, Done + flag, Tired, Stressed, Napping, Stretch break, Morning yawn and the Stretch timer prompt.
+- **Preview animation:** plays any state without a session, for example Building, Needs you, Done + flag, Tired, Stressed, Listening, Napping, Stretch break, Morning yawn and the Stretch timer prompt.
 - **Quit Touchbar Claude**
 
 ## Features on the touchbar
