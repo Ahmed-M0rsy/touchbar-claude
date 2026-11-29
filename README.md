@@ -2,144 +2,125 @@
 
 A little Claude guy on your MacBook Touch Bar that shows what Claude Code is doing!
 
+## Requirements
+
+- A MacBook with a Touch Bar
+- Xcode or the Command Line Tools (`xcode-select --install`), to build the app
+- `python3`, used by the installer
+- Claude Code
+- macOS 14 or later for **Listening**
+
+## Install
+
+```bash
+git clone https://github.com/Ahmed-M0rsy/touchbar-claude.git
+cd touchbar-claude
+./install.sh --login
+```
+
+The installer builds the app, adds the Claude Code hooks to `~/.claude/settings.json` and starts it. With `--login` it also starts every time you log in. Leave the flag out if you don't want that, and start it yourself with `open "build/Touchbar Claude.app"`.
+
+The app runs from the `build/` folder, so if you move the project, run the installer again.
+
 ## What it shows
 
-#### Ready
-<img width="1085" height="30" alt="Touch Bar Shot 2026-11-20 at 5 11 59 PM" src="https://github.com/user-attachments/assets/058f16f5-76c1-4f45-9292-b77e7c42cda8" />
+These images are renders from the app's drawing code, not photos of a Touch Bar.
 
-#### Building
-<img width="1085" height="30" alt="Touch Bar Shot 2026-11-20 at 5 12 16 PM" src="https://github.com/user-attachments/assets/f3cc5c26-6fd3-4e77-859f-e0691de239e5" />
+### Claude's status
 
-#### Needs you
-<img width="1085" height="30" alt="Touch Bar Shot 2026-11-20 at 5 14 10 PM" src="https://github.com/user-attachments/assets/0b59dc49-53f1-4e6f-96f6-c5e7075de15d" />
+| State | When | |
+|---|---|---|
+| Ready | A session is open and waiting for your prompt | ![Ready](screenshots/01-ready.png) |
+| Tap to start Claude | No session is running (the mascot wanders until you tap) | ![Tap to start Claude](screenshots/02-tap-to-start.png) |
+| Building | Claude is working | ![Building](screenshots/03-building.png) |
+| Needs you | Claude is asking for permission | ![Needs you](screenshots/04-needs-you.png) |
+| Done | Claude finished | ![Done](screenshots/05-done.png) |
+| Listening | Claude is using the microphone | ![Listening](screenshots/18-listening.png) |
 
-#### Done
-<img width="1085" height="30" alt="Touch Bar Shot 2026-11-20 at 5 12 22 PM" src="https://github.com/user-attachments/assets/a2861c89-4eed-4410-bb4d-6cda91e292b5" /><img width="1085" height="30" alt="Touch Bar Shot 2026-11-20 at 5 12 19 PM" src="https://github.com/user-attachments/assets/7c75d239-2dea-45ea-bd3e-bbdf167442d4" />
+**Listening** covers dictation and voice mode. It only checks whether Claude is using the mic: it never records, so macOS asks for no permission. **Needs you** stays on screen even while the mic is on.
 
-#### Little moments
-- **Stretch timer:** after an hour of Claude working, once it's idle the bar asks **Stretch timer?**
-  - Tap **5m**, **10m** or **15m** to start a countdown. It shows on the bar, even while Claude works.
-  - While the timer runs, the mascot stays put and stretches every 30 seconds.
-  - When the timer ends, the mascot does a full stretch and the bar pops up.
-  - Tap **Skip**, or ignore the prompt for 20 seconds, and it asks again after another hour of work.
-  - To cancel a running timer, use the menu bar icon → **Cancel stretch timer**.
-- **Morning yawn:** the first time the bar is idle each morning (6 to 11), it yawns.
+### Warnings
 
-#### Listening
-While Claude is using the microphone (dictation or voice mode), the mascot puts a hand to its ear and the bar says **Listening**. It only checks whether the mic is in use by Claude: it never records, so macOS asks for no permission. Needs macOS 14 or later.
+| State | When | |
+|---|---|---|
+| Tired | The session's context window is at least 80% full. Try `/compact`. | ![Tired](screenshots/06-tired.png) |
+| Stressed | Your 5-hour or weekly usage limit is at least 80% used | ![Stressed](screenshots/07-stressed.png) |
 
-#### Napping
-After 2 minutes with nothing happening, the mascot dozes off where it stands. It wakes when Claude gets busy, a session starts or ends, or you tap, hold or pet it.
+Both come from Claude Code's status line, which sessions in a terminal run (the desktop app doesn't). If you already had your own status line, the installer leaves it alone and these warnings and the plan usage are not available.
 
-#### Tired and stressed
-- **Tired** (dozing, with z's): the session's context window is at least 80% full. Try `/compact`.
-- **Stressed** (trembling and sweating): your 5-hour or weekly usage limit is at least 80% used.
+### Little moments
 
-## Tap and hold
+| Moment | When | |
+|---|---|---|
+| Napping | Nothing has happened for 2 minutes. Wakes when Claude gets busy or you touch it. | ![Napping](screenshots/08-napping.png) |
+| Petting | You pet the mascot | ![Petting](screenshots/09-petting.png) |
+| Morning yawn | The first time the bar is idle each morning (6 to 11) | ![Morning yawn](screenshots/11-morning-yawn.png) |
+| Stretch timer prompt | Claude has worked for an hour in total and is now idle | ![Stretch timer prompt](screenshots/12-stretch-timer-prompt.png) |
+| Stretch timer countdown | You picked a time | ![Stretch timer countdown](screenshots/13-stretch-timer-countdown.png) |
+| Stretch break | The timer ended | ![Stretch break](screenshots/10-stretch-break.png) |
+
+For the stretch timer, tap **5m**, **10m** or **15m**. The countdown shows even while Claude works, and the mascot stretches every 30 seconds while the bar is idle. Tap **Skip**, or ignore the prompt for 20 seconds, and it asks again after another hour of work. To cancel a running timer, use the menu bar icon → **Cancel stretch timer**.
+
+## Touch controls
 
 - **Tap** the bar to jump back to your Claude session.
-- **No session running?** The mascot wanders along the bar on its own. Tap once to see **Tap to start Claude**, then tap again to open Terminal and start `claude` in your home folder.
-- **Pet** the mascot by dragging a finger back and forth over it while it isn't busy: it smiles, puts on a bow and jumps for joy.
-- **Hold** the mascot to see more: the model, how much context is used, and your usage limits.
-- **Change model or effort:** in that view, tap **MODEL**, choose **Model** or **Effort**, then tap an option. The app types `/model` or `/effort` into the session's Terminal tab (Terminal only, and only while Claude is idle). macOS asks for permission the first time. Claude Code also saves the choice as your default. With no session running, the choice applies to sessions you start from the bar.
+- **No session running?** Tap once to see **Tap to start Claude**, then tap again to open Terminal and start `claude` in your home folder.
+- **Pet** the mascot by dragging a finger back and forth over it while it isn't busy.
+- **Hold** the mascot to see the details view. Hold again to close it.
+- **Closed the bar?** Tap the little mascot in the Control Strip to bring it back.
 
-<img width="1085" height="30" alt="Touch Bar Shot 2026-11-20 at 5 14 20 PM" src="https://github.com/user-attachments/assets/3831dce5-7ea0-47c0-8e76-859f89dd1ff4" />
+### Details view
+
+Shows the model and effort, how much context is used, your 5-hour and weekly plan usage (or the tokens written or cost, when plan usage isn't available), and the project, branch and session length.
+
+![Details](screenshots/14-details.png)
+
+### Change model or effort
+
+In the details view, tap **MODEL**, choose **Model** or **Effort**, then tap an option.
+
+| Model | Effort | No session open |
+|---|---|---|
+| ![Model picker](screenshots/15-model-picker.png) | ![Effort picker](screenshots/16-effort-picker.png) | ![Next session](screenshots/17-next-session.png) |
+
+- With a session running, the app types `/model` or `/effort` into its Terminal tab. This works in Terminal only, and only while Claude is idle. Claude Code also saves the choice as your default.
+- With no session running, the choice applies to sessions you start from the bar.
+- The first time, macOS asks whether Touchbar Claude may control Terminal. You can change this later in System Settings → Privacy & Security → Automation.
 
 ## Menu bar icon
-
-Click the Touchbar Claude icon in the menu bar for:
 
 - **Status:** what Claude is doing right now.
 - **Show on Touch Bar** / **Hide from Touch Bar**
 - **Keep on Touch Bar:** brings the bar back on every status change.
-- **Pop up when status changes:** brings the bar back when Claude needs you or finishes.
+- **Pop up when status changes:** brings the bar back when Claude starts working, needs you, finishes or starts listening.
 - **Cancel stretch timer:** shown only while a timer runs.
-- **Preview animation:** plays any state without a session, for example Building, Needs you, Done + flag, Tired, Stressed, Listening, Napping, Stretch break, Morning yawn and the Stretch timer prompt.
+- **Preview animation:** plays a state without needing a session.
 - **Quit Touchbar Claude**
 
-## Features on the touchbar
+## Updating
 
-These are renders of each state from the app's drawing code, not photos of a Touch Bar. The files are in [`screenshots/`](screenshots).
+Touchbar Claude doesn't update itself. In the project folder:
 
-| Feature | Screenshot |
-|---|---|
-| Ready (session open) | ![Ready](screenshots/01-ready.png) |
-| Tap to start Claude (no session) | ![Tap to start Claude](screenshots/02-tap-to-start.png) |
-| Building | ![Building](screenshots/03-building.png) |
-| Needs you | ![Needs you](screenshots/04-needs-you.png) |
-| Done + flag | ![Done](screenshots/05-done.png) |
-| Tired (context full) | ![Tired](screenshots/06-tired.png) |
-| Stressed (usage limit) | ![Stressed](screenshots/07-stressed.png) |
-| Napping | ![Napping](screenshots/08-napping.png) |
-| Petting | ![Petting](screenshots/09-petting.png) |
-| Stretch break | ![Stretch break](screenshots/10-stretch-break.png) |
-| Morning yawn | ![Morning yawn](screenshots/11-morning-yawn.png) |
-| Stretch timer prompt | ![Stretch timer prompt](screenshots/12-stretch-timer-prompt.png) |
-| Stretch timer countdown | ![Stretch timer countdown](screenshots/13-stretch-timer-countdown.png) |
-| Hold: model, context, usage | ![Details](screenshots/14-details.png) |
-| Change model | ![Model picker](screenshots/15-model-picker.png) |
-| Change effort | ![Effort picker](screenshots/16-effort-picker.png) |
-| Next session (no session open) | ![Next session](screenshots/17-next-session.png) |
-
-## Install
-
-Open Terminal and go to the project folder:
 ```bash
-cd path/to/touchbar-claude
+git pull
 ```
 
-Run the installer. It builds the app, sets up the Claude Code hooks and starts it:
-```bash
-./install.sh
-```
-
-To have it start on its own every time you log in, run this once instead:
 ```bash
 ./install.sh --login
 ```
 
-## Everyday use
-
-You only need to install once. After that:
-
-- **Start it** (for example after restarting your Mac): `open "build/Touchbar Claude.app"`
-- **After changing the code:** `./build.sh`, then quit Touchbar Claude from its menu bar icon and open it again
-- **Preview an animation:** menu bar icon → Preview animation
-- **Stop it:** menu bar icon → Quit Touchbar Claude
-
-The first time you change the model or effort from the bar, macOS asks whether Touchbar Claude may control Terminal. Click **Allow**. You can change this later in System Settings → Privacy & Security → Automation.
-
-<img width="307" height="233" alt="image" src="https://github.com/user-attachments/assets/55aa0922-937b-41c1-bb30-450b2f58749b" />
-
-## Updating
-
-Touchbar Claude doesn't update itself. To get the latest version, go to the project folder and pull the changes:
-```bash
-cd path/to/touchbar-claude
-git pull
-```
-
-Then run the installer again. It rebuilds the app, refreshes the Claude Code hooks and restarts Touchbar Claude:
-```bash
-./install.sh
-```
-
-If you set it up to start at login, use `./install.sh --login` instead.
-
-To hear about new versions, click **Watch → Custom → Releases** at the top of the GitHub page.
-
-## Credits
-
-Touchbar Claude started as [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude). This version adds a clickable start for Claude sessions, model and effort choices from the bar, napping, a stretch timer, a morning yawn, and more.
+Leave out `--login` if you don't want it to start at login. The same command rebuilds and restarts the app after you change the code.
 
 ## Uninstall
+
 ```bash
 ./install.sh --uninstall
 ```
 
-## License
+This stops the app and removes its hooks, its status line, the login item and `~/.claude/claudebar`. The project folder stays.
 
-Made by [Janelle Tan](https://github.com/nokzon). Released under the [MIT License](LICENSE).
-If you share or build on this, please keep the copyright notice and link back here.
+## Credits and license
 
-The MIT License also applies to all earlier versions of this project.
+Made by [Janelle Tan](https://github.com/nokzon) as [nokzon/touchbar-claude](https://github.com/nokzon/touchbar-claude). This fork adds the features from [pull request #1](https://github.com/nokzon/touchbar-claude/pull/1) (starting a session from the bar, model and effort choices, warnings, little moments) and **Listening**.
+
+Released under the [MIT License](LICENSE). If you share or build on this, please keep the copyright notice and link back here. The MIT License also applies to all earlier versions of this project.
