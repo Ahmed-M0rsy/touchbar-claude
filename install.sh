@@ -67,6 +67,13 @@ json.dump(s, open(p, "w"), indent=2)
 print("Hooks installed in", p)
 PY
 
+# Stop the old copy and wait for it to exit, so only one new copy gets started below.
+launchctl unload "$AGENT" 2>/dev/null || true
+pkill -x TouchbarClaude 2>/dev/null || true
+i=0
+while pgrep -x TouchbarClaude >/dev/null && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+sleep 0.5
+
 if [ "$1" = "--login" ]; then
   mkdir -p "$HOME/Library/LaunchAgents"
   cat > "$AGENT" <<PLIST
@@ -78,12 +85,9 @@ if [ "$1" = "--login" ]; then
   <key>RunAtLoad</key><true/>
 </dict></plist>
 PLIST
-  launchctl unload "$AGENT" 2>/dev/null || true
-  launchctl load "$AGENT"
+  launchctl load "$AGENT"   # RunAtLoad starts it now, so no `open` as well (that fails with -600)
   echo "Touchbar Claude will start at login."
+else
+  open "build/Touchbar Claude.app"
 fi
-
-pkill -x TouchbarClaude 2>/dev/null || true
-sleep 0.5
-open "build/Touchbar Claude.app"
 echo "Touchbar Claude is running. Look at your Touch Bar."
